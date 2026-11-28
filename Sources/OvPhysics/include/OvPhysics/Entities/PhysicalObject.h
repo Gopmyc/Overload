@@ -133,6 +133,13 @@ namespace OvPhysics::Entities
 		bool IsStatic() const;
 
 		/**
+		* Returns true if the physical object is debris: it rests on the world (static and kinematic bodies) but goes
+		* through the dynamic ones and through other debris, raises no collision nor trigger event, and is never hit by a
+		* raycast
+		*/
+		bool IsDebris() const;
+
+		/**
 		* Returns a reference to the transform of the physical object
 		*/
 		OvMaths::FTransform& GetTransform();
@@ -204,6 +211,12 @@ namespace OvPhysics::Entities
 		void SetStatic(bool p_static);
 
 		/**
+		* Defines if the physical object is debris or not (see IsDebris). Its body is created again: set it once
+		* @param p_debris
+		*/
+		void SetDebris(bool p_debris);
+
+		/**
 		* Defines if the physical object should be enabled or not
 		* @param p_enabled
 		*/
@@ -264,6 +277,7 @@ namespace OvPhysics::Entities
 
 	private:
 		static constexpr uint16_t kObjectLayer = 0;
+		static constexpr uint16_t kDebrisLayer = 2;
 
 		/* Transform stuff */
 		OvMaths::FTransform* const		m_transform;
@@ -273,6 +287,7 @@ namespace OvPhysics::Entities
 		float					m_mass = 1.f;
 		bool					m_kinematic = false;
 		bool					m_static = false;
+		bool					m_debris = false;
 		bool					m_trigger = false;
 		bool					m_enabled = true;
 		bool					m_considered = false;

@@ -382,7 +382,9 @@ void BindLuaComponents(sol::state& p_luaState)
 		"GetCollisionMode", &CPhysicalObject::GetCollisionDetectionMode,
 		"SetKinematic", &CPhysicalObject::SetKinematic,
 		"IsStatic", &CPhysicalObject::IsStatic,
-		"SetStatic", &CPhysicalObject::SetStatic
+		"SetStatic", &CPhysicalObject::SetStatic,
+		"IsDebris", &CPhysicalObject::IsDebris,
+		"SetDebris", &CPhysicalObject::SetDebris
 	);
 
 	p_luaState.new_usertype<CPhysicalBox>("PhysicalBox",

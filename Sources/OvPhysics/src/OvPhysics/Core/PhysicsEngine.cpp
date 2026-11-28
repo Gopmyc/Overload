@@ -49,7 +49,7 @@ namespace
 	constexpr uint32_t kBodyMutexCount = 0; // 0 lets Jolt pick a default value
 	constexpr uint32_t kMaxBodyPairs = 65536;
 	constexpr uint32_t kMaxContactConstraints = 20480;
-	constexpr uint32_t kObjectLayerCount = 2;
+	constexpr uint32_t kObjectLayerCount = 3;
 	constexpr uint16_t kRagdollLayer = 1;
 	constexpr uint32_t kBroadPhaseLayerCount = 1;
 	constexpr size_t kTempAllocatorSize = 10 * 1024 * 1024;
@@ -79,14 +79,15 @@ class OvPhysics::Core::PhysicsEngine::ContactListener final : public JPH::Contac
 {
 public:
 	/**
-	* A ragdoll falls on the world but goes through the dynamic bodies: it never pushes nor trips the living
+	* A ragdoll, and a piece of debris, falls on the world but goes through the dynamic bodies: it never pushes nor
+	* trips the living
 	*/
 	JPH::ValidateResult OnContactValidate(const JPH::Body& p_body1, const JPH::Body& p_body2, JPH::RVec3Arg, const JPH::CollideShapeResult&) override
 	{
-		const bool isRagdoll1 = p_body1.GetObjectLayer() == kRagdollLayer;
-		const bool isRagdoll2 = p_body2.GetObjectLayer() == kRagdollLayer;
+		const bool isLoose1 = IsLoose(p_body1);
+		const bool isLoose2 = IsLoose(p_body2);
 
-		if (isRagdoll1 != isRagdoll2 && (isRagdoll1 ? p_body2 : p_body1).IsDynamic())
+		if (isLoose1 != isLoose2 && (isLoose1 ? p_body2 : p_body1).IsDynamic())
 		{
 			return JPH::ValidateResult::RejectAllContactsForThisBodyPair;
 		}
@@ -114,10 +115,23 @@ public:
 	}
 
 private:
+	/**
+	* Whether the body only falls on the world: a ragdoll's or a piece of debris
+	*/
+	static bool IsLoose(const JPH::Body& p_body)
+	{
+		return p_body.GetObjectLayer() == kRagdollLayer || p_body.GetObjectLayer() == PhysicalObject::kDebrisLayer;
+	}
+
 	void AddContact(const JPH::Body& p_body1, const JPH::Body& p_body2)
 	{
-		// Only physical objects raise collision events, and a ragdoll's bodies are none
+		// Only physical objects raise collision events, and a ragdoll's bodies are none; debris raises none either
 		if (p_body1.GetUserData() == 0 || p_body2.GetUserData() == 0)
+		{
+			return;
+		}
+
+		if (p_body1.GetObjectLayer() == PhysicalObject::kDebrisLayer || p_body2.GetObjectLayer() == PhysicalObject::kDebrisLayer)
 		{
 			return;
 		}
@@ -145,11 +159,14 @@ OvPhysics::Core::PhysicsEngine::PhysicsEngine(const Settings::PhysicsSettings & 
 	m_broadPhaseLayerInterface = std::make_unique<JPH::BroadPhaseLayerInterfaceTable>(kObjectLayerCount, kBroadPhaseLayerCount);
 	m_broadPhaseLayerInterface->MapObjectToBroadPhaseLayer(PhysicalObject::kObjectLayer, JPH::BroadPhaseLayer(0));
 	m_broadPhaseLayerInterface->MapObjectToBroadPhaseLayer(kRagdollLayer, JPH::BroadPhaseLayer(0));
+	m_broadPhaseLayerInterface->MapObjectToBroadPhaseLayer(PhysicalObject::kDebrisLayer, JPH::BroadPhaseLayer(0));
 
 	m_objectLayerPairFilter = std::make_unique<JPH::ObjectLayerPairFilterTable>(kObjectLayerCount);
 	m_objectLayerPairFilter->EnableCollision(PhysicalObject::kObjectLayer, PhysicalObject::kObjectLayer);
 	m_objectLayerPairFilter->EnableCollision(PhysicalObject::kObjectLayer, kRagdollLayer);
 	m_objectLayerPairFilter->EnableCollision(kRagdollLayer, kRagdollLayer);
+	// Debris rests on the world but never on other debris nor on a ragdoll
+	m_objectLayerPairFilter->EnableCollision(PhysicalObject::kObjectLayer, PhysicalObject::kDebrisLayer);
 
 	m_objectVsBroadPhaseLayerFilter = std::make_unique<JPH::ObjectVsBroadPhaseLayerFilterTable>(*m_broadPhaseLayerInterface, kBroadPhaseLayerCount, *m_objectLayerPairFilter, kObjectLayerCount);
 

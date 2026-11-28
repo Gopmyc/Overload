@@ -99,6 +99,12 @@ namespace OvCore::ECS::Components
 		bool IsStatic() const;
 
 		/**
+		* Returns true if the physical object is debris: it rests on the world but goes through the living and other
+		* debris, raises no event and is never hit by a raycast
+		*/
+		bool IsDebris() const;
+
+		/**
 		* Defines a new mass for the physical object
 		* @param p_mass
 		*/
@@ -157,6 +163,12 @@ namespace OvCore::ECS::Components
 		* @param p_kinematic
 		*/
 		void SetKinematic(bool p_kinematic);
+
+		/**
+		* Defines if the physical object is debris (see IsDebris); its body is created again, so set it once
+		* @param p_debris
+		*/
+		void SetDebris(bool p_debris);
 
 		/**
 		* Defines if the physical object should be static or not (a static object ignores the kinematic setting)

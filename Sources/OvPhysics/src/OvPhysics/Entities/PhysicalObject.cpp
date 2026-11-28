@@ -201,6 +201,23 @@ bool OvPhysics::Entities::PhysicalObject::MustBeStatic() const
 	return false;
 }
 
+bool OvPhysics::Entities::PhysicalObject::IsDebris() const
+{
+	return m_debris;
+}
+
+void OvPhysics::Entities::PhysicalObject::SetDebris(bool p_debris)
+{
+	if (m_debris == p_debris)
+	{
+		return;
+	}
+
+	m_debris = p_debris;
+
+	RecreateBody();
+}
+
 OvMaths::FTransform& OvPhysics::Entities::PhysicalObject::GetTransform()
 {
 	return *m_transform;
@@ -394,7 +411,7 @@ void OvPhysics::Entities::PhysicalObject::CreateBody(const Settings::BodySetting
 		Conversion::ToJoltVector3(m_bodyPosition),
 		Conversion::ToJoltQuaternion(m_bodyRotation),
 		isStatic ? JPH::EMotionType::Static : isDynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Kinematic,
-		kObjectLayer
+		m_debris ? kDebrisLayer : kObjectLayer
 	);
 
 	bodyCreationSettings.mAllowedDOFs = isDynamic ? allowedDOFs : JPH::EAllowedDOFs::All;
